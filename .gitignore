@@ -1,0 +1,15 @@
+*.log
+*.bak
+*.tmp
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+sunshine_state.json
+sunshine_state.json.*
+config/secrets/
+scripts/Recovery/backup/
+scripts/Recovery/logs/
+tray/bin/logs/
+bin/logs/
