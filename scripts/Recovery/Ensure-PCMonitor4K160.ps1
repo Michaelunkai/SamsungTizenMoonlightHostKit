@@ -79,6 +79,47 @@ function Test-ModeExists {
   return $false
 }
 
+function Get-ActiveDisplayNames {
+  Add-Type -AssemblyName System.Windows.Forms
+  [System.Windows.Forms.Screen]::AllScreens |
+    ForEach-Object { $_.DeviceName } |
+    Sort-Object -Unique
+}
+
+function Resolve-TargetDevice {
+  param([int]$W, [int]$H, [int]$Hz)
+
+  $candidates = @(Get-ActiveDisplayNames)
+  foreach ($candidate in $candidates) {
+    try {
+      $mode = Get-CurrentMode -DeviceName $candidate
+      if ($mode.dmPelsWidth -eq $W -and $mode.dmPelsHeight -eq $H -and $mode.dmDisplayFrequency -eq $Hz) {
+        return $candidate
+      }
+    } catch {
+      Write-Verbose "Skipping unreadable display ${candidate}: $($_.Exception.Message)"
+    }
+  }
+
+  foreach ($candidate in $candidates) {
+    try {
+      if (Test-ModeExists -DeviceName $candidate -W $W -H $H -Hz $Hz) {
+        return $candidate
+      }
+    } catch {
+      Write-Verbose "Skipping display without mode list ${candidate}: $($_.Exception.Message)"
+    }
+  }
+
+  throw "PC_MONITOR_4K160_TARGET_NOT_FOUND active=$($candidates -join ',') target=$W`x$H@$Hz"
+}
+
+if ($Device -eq '\\.\DISPLAY1') {
+  $Device = Resolve-TargetDevice -W $Width -H $Height -Hz $Refresh
+} else {
+  $null = Get-CurrentMode -DeviceName $Device
+}
+
 if (-not $VerifyOnly) {
   $dm = Get-CurrentMode -DeviceName $Device
   if ($dm.dmPelsWidth -ne $Width -or $dm.dmPelsHeight -ne $Height -or $dm.dmDisplayFrequency -ne $Refresh) {

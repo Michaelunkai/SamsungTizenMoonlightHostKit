@@ -121,8 +121,8 @@ namespace MoonlightSetupGuardian
             InstallStartup();
             StopWindowGuard();
             RemovePrimaryForcingFromSunshineApps();
-            VerifyPhysicalPrimaryWithoutChangingIt();
             RunPowerShellScript("Ensure-PCMonitor4K160.ps1", "-VerifyOnly", false);
+            VerifyPrimaryExistsWithoutChangingIt();
 
             var activeStream = GetActiveEncoderSessions() > 0;
             if (repairAllowed && !activeStream)
@@ -167,13 +167,14 @@ namespace MoonlightSetupGuardian
             RunHiddenProcess(PowerShellPath(), "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command " + Quote(command), false);
         }
 
-        private void VerifyPhysicalPrimaryWithoutChangingIt()
+        private void VerifyPrimaryExistsWithoutChangingIt()
         {
             var command = "Add-Type -AssemblyName System.Windows.Forms; " +
-                          "$s=[System.Windows.Forms.Screen]::AllScreens | Where-Object { $_.DeviceName -eq '\\\\.\\DISPLAY1' } | Select-Object -First 1; " +
-                          "if(-not $s){ throw 'DISPLAY1_MISSING' }; " +
-                          "if(-not $s.Primary){ throw 'DISPLAY1_NOT_PRIMARY_NO_CHANGE_APPLIED' }; " +
-                          "Write-Output 'DISPLAY1_PRIMARY_VERIFIED_NO_CHANGE'";
+                          "$screens=[System.Windows.Forms.Screen]::AllScreens; " +
+                          "$primary=$screens | Where-Object { $_.Primary } | Select-Object -First 1; " +
+                          "if(-not $primary){ throw 'NO_PRIMARY_DISPLAY_FOUND' }; " +
+                          "$summary=($screens | ForEach-Object { '{0}:{1}x{2}:Primary={3}' -f $_.DeviceName,$_.Bounds.Width,$_.Bounds.Height,$_.Primary }) -join '; '; " +
+                          "Write-Output ('PRIMARY_DISPLAY_VERIFIED_NO_CHANGE ' + $primary.DeviceName + ' ' + $summary)";
             RunHiddenProcess(PowerShellPath(), "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command " + Quote(command), false);
         }
 
